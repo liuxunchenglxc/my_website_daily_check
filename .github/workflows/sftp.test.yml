@@ -54,6 +54,7 @@ jobs:
 
           sshpass -v -e sftp -vvv \
             -P "${SFTP_PORT:-22}" \
+            -oBatchMode=no \
             -o PreferredAuthentications=password \
             -o PubkeyAuthentication=no \
             -o NumberOfPasswordPrompts=1 \
