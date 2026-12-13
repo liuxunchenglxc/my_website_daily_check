@@ -1,4 +1,4 @@
-name: DrissionPage Actor
+name: 每日网页签到
 
 on:
   workflow_dispatch:
