@@ -1,0 +1,52 @@
+name: SFTP File Operation
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sftp:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install sshpass
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+
+      - name: Configure SSH Host
+        env:
+          SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SFTP_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: SFTP Operation
+        env:
+          SFTP_HOST: ${{ vars.SFTP_HOST }}
+          SFTP_PORT: ${{ vars.SFTP_PORT }}
+          SFTP_USER: ${{ vars.SFTP_USER }}
+          SSHPASS: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          set +x
+
+          echo ${{ github.sha }} > update-${{ github.run_number }}.patch.version
+
+          cat > "$RUNNER_TEMP/sftp.batch" <<'EOF'
+          rm update-*.patch.version
+          put update-${{ github.run_number }}.patch.version update-${{ github.run_number }}.patch.version
+          EOF
+
+          sshpass -e sftp \
+            -P "${SFTP_PORT:-22}" \
+            -o PreferredAuthentications=password,keyboard-interactive \
+            -o PubkeyAuthentication=no \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -b "$RUNNER_TEMP/sftp.batch" \
+            "$SFTP_USER@$SFTP_HOST"
