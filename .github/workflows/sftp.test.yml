@@ -33,7 +33,17 @@ jobs:
           SFTP_USER: ${{ vars.SFTP_USER }}
           SSHPASS: ${{ secrets.SFTP_PASSWORD }}
         run: |
-          set +x
+          set -euo pipefail
+
+          if [ -z "$SSHPASS" ]; then
+            echo "::error::SFTP_PASSWORD is empty or unavailable"
+            exit 1
+          fi
+
+          echo "Host: $SFTP_HOST"
+          echo "Port: ${SFTP_PORT:-22}"
+          echo "User: $SFTP_USER"
+          echo "Password: configured"
 
           echo ${{ github.sha }} > update-${{ github.run_number }}.patch.version
 
@@ -42,10 +52,11 @@ jobs:
           put update-${{ github.run_number }}.patch.version update-${{ github.run_number }}.patch.version
           EOF
 
-          sshpass -e sftp \
+          sshpass -v -e sftp -vvv \
             -P "${SFTP_PORT:-22}" \
-            -o PreferredAuthentications=password,keyboard-interactive \
+            -o PreferredAuthentications=password \
             -o PubkeyAuthentication=no \
+            -o NumberOfPasswordPrompts=1 \
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -b "$RUNNER_TEMP/sftp.batch" \
