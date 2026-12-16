@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""使用 Hy-MT2-7B 优化 InnerTune 翻译记忆。
+"""使用 Hy-MT3-7B 优化 InnerTune 翻译记忆。
 
 只读取 innertune_list_analysis.json 和 innertune_en_cn.json，
 只写回 innertune_en_cn.json。需要与 translator.py、llama_cpp.py、
@@ -17,8 +17,8 @@ from urllib.parse import urlparse
 
 ANALYSIS_FILE = "innertune_list_analysis.json"
 MEMORY_FILE = "innertune_en_cn.json"
-MODEL_REPO = "tencent/Hy-MT2-7B-GGUF"
-MODEL_FILE = "Hy-MT2-7B-Q4_K_M.gguf"
+MODEL_REPO = "tencent/Hy-MT3-7B-GGUF"
+MODEL_FILE = "Hy-MT3-7B-Q4_K_M.gguf"
 STORE_BASE_URL = os.getenv("STORE_BASE_URL", "https://bh.lxc.nya.je:25570/")
 
 
@@ -48,7 +48,7 @@ def translate_triplet(translator, source):
 <CORE>{source['core_sentence']}</CORE>"""
 
     body = {
-        # Hy-MT2 官方推荐不设置默认 system_prompt。
+        # Hy-MT3 官方推荐不设置默认 system_prompt。
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.7,
         "top_p": 0.6,
@@ -119,7 +119,7 @@ def main(args):
         tasks = tasks[:max_items]
     save_every = max(1, int(os.getenv("SAVE_EVERY", "10")))
     threads = int(os.getenv("HYMT_THREADS", "4"))
-    context = int(os.getenv("HYMT_CTX", "4096"))
+    context = int(os.getenv("HYMT_CTX", "8192"))
 
     print(f"analysis 条目：{len(analysis)}")
     print(f"待翻译 playlist：{len(tasks)}（每个 playlist 一次请求，最多三行）")
@@ -148,7 +148,7 @@ def main(args):
     failures = []
     succeeded = 0
     try:
-        print("正在启动 Hy-MT2-7B……")
+        print("正在启动 Hy-MT3-7B……")
         translator.start()
         print("模型已就绪，开始翻译。")
 

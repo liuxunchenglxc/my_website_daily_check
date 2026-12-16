@@ -32,12 +32,12 @@ class Translator:
         HF_ENDPOINT      Hugging Face mirror
     """
 
-    HF_REPO = "tencent/Hy-MT2-1.8B-GGUF"
+    HF_REPO = "tencent/Hy-MT3-1.8B-GGUF"
 
+    # Only include quantizations published in Tencent's official GGUF repository.
     MODELS = {
-        "Q4_K_M": "Hy-MT2-1.8B-Q4_K_M.gguf",
-        "Q6_K": "Hy-MT2-1.8B-Q6_K.gguf",
-        "Q8_0": "Hy-MT2-1.8B-Q8_0.gguf",
+        "Q4_K_M": "Hy-MT3-1.8B-Q4_K_M.gguf",
+        "Q8_0": "Hy-MT3-1.8B-Q8_0.gguf",
     }
 
     def __init__(
@@ -45,7 +45,7 @@ class Translator:
         quantization="Q4_K_M",
         cache_dir=None,
         threads=None,
-        context=4096,
+        context=8192,
         port=18080,
         timeout=300,
     ):
@@ -67,7 +67,7 @@ class Translator:
             self.cache_dir / self.MODELS[quantization]
         )
 
-        self.server_dir = self.cache_dir / "llamacpp"
+        self.server_dir = self.cache_dir / "llamacpp" / LLAMA_VERSION
 
         self.threads = threads or int(
             os.getenv(
@@ -286,6 +286,7 @@ class Translator:
             [
                 str(self.server_path),
                 "-m", str(self.model_path),
+                "--jinja",
                 "--host", "127.0.0.1",
                 "--port", str(self.port),
                 "-c", str(self.context),
@@ -335,24 +336,42 @@ class Translator:
                 "Server is not running. Call start() first."
             )
 
+        normalized_target = target.strip().casefold().replace("_", "-")
+        chinese_targets = {
+            "simplified chinese": "简体中文",
+            "chinese (simplified)": "简体中文",
+            "zh-cn": "简体中文",
+            "zh-hans": "简体中文",
+            "traditional chinese": "繁体中文",
+            "chinese (traditional)": "繁体中文",
+            "zh-tw": "繁体中文",
+            "zh-hant": "繁体中文",
+            "chinese": "中文",
+            "zh": "中文",
+        }
+        target_name = chinese_targets.get(normalized_target, target.strip())
+        is_chinese_prompt = any("\u4e00" <= char <= "\u9fff" for char in target_name)
+
+        if is_chinese_prompt:
+            prompt = (
+                f"请将以下文本准确、自然、完整地翻译为{target_name}。"
+                "保留原文中的全部信息、修饰关系、数字、专名、语气和肯定/否定关系。"
+                "只需要输出翻译后的结果，不要额外解释。"
+                "\n\n待翻译文本：\n"
+                + text
+            )
+        else:
+            prompt = (
+                f"Translate the following text accurately, naturally and completely into {target_name}. "
+                "Preserve all source information, modifiers, numbers, proper names, tone, and "
+                "affirmative/negative meaning. Only output the translated result without any "
+                "additional explanation.\n\nSource text:\n"
+                + text
+            )
+
         body = {
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        f"You are a professional translator. "
-                        f"Translate the user's text into {target}. "
-                        "Preserve every modifier, number, and "
-                        "negation in the source. "
-                        "Output ONLY the translated text, "
-                        "with no quotation marks or commentary."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": text,
-                },
-            ],
+            # Hy-MT3 has no default system prompt; use the official user-only request format.
+            "messages": [{"role": "user", "content": prompt}],
             "temperature": temperature,
             "top_p": 0.6,
             "top_k": 20,
