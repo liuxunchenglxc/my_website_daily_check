@@ -16,7 +16,7 @@ class PersonalStore:
 
     def __init__(
         self,
-        base_url: str = "https://bh.lxc.nya.je:25570/",
+        base_url: str = "",
         token: str = "",
         timeout: float = 30.0,
     ):
