@@ -31,6 +31,7 @@ jobs:
           SFTP_HOST: ${{ vars.SFTP_HOST }}
           SFTP_PORT: ${{ vars.SFTP_PORT }}
           SFTP_USER: ${{ vars.SFTP_USER }}
+          SFTP_USER2: ${{ vars.SFTP_USER2 }}
           SSHPASS: ${{ secrets.SFTP_PASSWORD }}
         run: |
           set -euo pipefail
@@ -57,3 +58,14 @@ jobs:
             -o UserKnownHostsFile="/.ssh/known_hosts" \
             -b "$RUNNER_TEMP/sftp.batch" \
             "$SFTP_USER@$SFTP_HOST"
+
+          sshpass -e sftp \
+            -P "${SFTP_PORT:-22}" \
+            -oBatchMode=no \
+            -o PreferredAuthentications=password \
+            -o PubkeyAuthentication=no \
+            -o NumberOfPasswordPrompts=1 \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="/.ssh/known_hosts" \
+            -b "$RUNNER_TEMP/sftp.batch" \
+            "$SFTP_USER2@$SFTP_HOST"
