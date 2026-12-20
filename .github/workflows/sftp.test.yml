@@ -23,7 +23,7 @@ jobs:
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
 
-          printf '%s\n' "$SFTP_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' '[uk1-f02.theberryhost.com]:2022 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINxLk4kPpbHL63xuG9Cq5QjwcgXUTS7q5j0hgEAodHtp' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: SFTP Operation
