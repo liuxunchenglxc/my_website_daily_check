@@ -55,7 +55,7 @@ jobs:
             -o PubkeyAuthentication=no \
             -o NumberOfPasswordPrompts=1 \
             -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="/.ssh/known_hosts" \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -b "$RUNNER_TEMP/sftp.batch" \
             "$SFTP_USER@$SFTP_HOST"
 
