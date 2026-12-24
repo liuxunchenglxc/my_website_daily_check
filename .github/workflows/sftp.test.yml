@@ -79,7 +79,7 @@ jobs:
             -b "$RUNNER_TEMP/sftp.batch" \
             "$SFTP_USER2@$SFTP_HOST"
 
-          sshpass -e sftp -vvv \
+          sshpass -e sftp \
             -P "${SFTP_PORT:-22}" \
             -oBatchMode=no \
             -o PreferredAuthentications=password \
