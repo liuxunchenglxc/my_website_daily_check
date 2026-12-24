@@ -14,7 +14,7 @@ jobs:
       - name: Install sshpass
         run: |
           sudo apt-get update
-          sudo apt-get install -y sshpass ncat
+          sudo apt-get install -y sshpass
           
       - name: Set up proxy
         if: always()
@@ -87,6 +87,5 @@ jobs:
             -o NumberOfPasswordPrompts=1 \
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
-            -o "ProxyCommand=ncat --proxy 127.0.0.1:1080 --proxy-type http %h %p" \
             -b "$RUNNER_TEMP/sftp.batch" \
             "$SFTP_USER11@$SFTP_HOST2"
