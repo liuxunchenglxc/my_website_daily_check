@@ -87,6 +87,6 @@ jobs:
             -o NumberOfPasswordPrompts=1 \
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
-            -o "ProxyCommand=nc -X 5 -x 127.0.0.1:1080 %h %p" \
+            -o "ProxyCommand=nc -X connect -x 127.0.0.1:1080 %h %p" \
             -b "$RUNNER_TEMP/sftp.batch" \
             "$SFTP_USER11@$SFTP_HOST2"
