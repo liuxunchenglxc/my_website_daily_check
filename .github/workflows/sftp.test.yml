@@ -14,24 +14,33 @@ jobs:
       - name: Install sshpass
         run: |
           sudo apt-get update
-          sudo apt-get install -y sshpass
+          sudo apt-get install -y sshpass netcat-openbsd
+          
+      - name: Set up proxy
+        if: always()
+        run: |
+          nohup gost -L http://127.0.0.1:1080 -F "${{ secrets.PROXY }}" >/tmp/gost.log 2>&1 &
 
       - name: Configure SSH Host
         env:
           SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+          KNOWN_HOSTS2: ${{ vars.KNOWN_HOSTS2 }}
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
 
           printf '%s\n' "$SFTP_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN_HOSTS2" >> ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: SFTP Operation
         env:
           SFTP_HOST: ${{ vars.SFTP_HOST }}
+          SFTP_HOST2: ${{ vars.SFTP_HOST2 }}
           SFTP_PORT: ${{ vars.SFTP_PORT }}
           SFTP_USER: ${{ vars.SFTP_USER }}
           SFTP_USER2: ${{ vars.SFTP_USER2 }}
+          SFTP_USER11: ${{ vars.SFTP_USER11 }}
           SSHPASS: ${{ secrets.SFTP_PASSWORD }}
         run: |
           set -euo pipefail
@@ -69,3 +78,15 @@ jobs:
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -b "$RUNNER_TEMP/sftp.batch" \
             "$SFTP_USER2@$SFTP_HOST"
+
+          sshpass -e sftp \
+            -P "${SFTP_PORT:-22}" \
+            -oBatchMode=no \
+            -o PreferredAuthentications=password \
+            -o PubkeyAuthentication=no \
+            -o NumberOfPasswordPrompts=1 \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o "ProxyCommand=nc -X 5 -x 127.0.0.1:1080 %h %p" \
+            -b "$RUNNER_TEMP/sftp.batch" \
+            "$SFTP_USER11@$SFTP_HOST2"
